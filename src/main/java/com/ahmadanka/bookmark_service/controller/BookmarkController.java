@@ -6,12 +6,10 @@ import com.ahmadanka.bookmark_service.model.Bookmark;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import com.ahmadanka.bookmark_service.repository.BookmarkRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -42,5 +40,31 @@ public class BookmarkController {
             Bookmark winner = repo.findByUserIdAndUrl(userId, url).orElseThrow();
             return ResponseEntity.ok(winner);
         }
+    }
+
+    @GetMapping("/bookmarks")
+    public List<Bookmark> list(@RequestHeader("X-User-Id") String userId) {
+        return repo.findByUserId(userId);
+    }
+
+    @GetMapping("/bookmarks/{id}")
+    public ResponseEntity<Bookmark> get(
+            @RequestHeader("X-User-Id") String userId,
+            @PathVariable Long id) {
+        return repo.findByIdAndUserId(id, userId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/bookmarks/{id}")
+    public ResponseEntity<Void> delete(
+            @RequestHeader("X-User-Id") String userId,
+            @PathVariable Long id) {
+        Optional<Bookmark> bookmark = repo.findByIdAndUserId(id, userId);
+        if(bookmark.isPresent()){
+            repo.delete(bookmark.get());
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 }
